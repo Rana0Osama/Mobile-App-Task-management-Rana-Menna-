@@ -1,27 +1,28 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect } from "@react-navigation/native";
 import { useRouter } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-    FlatList,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Alert,
+  FlatList,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 import ProgressCard from "../components/ProgressCard";
 import TaskGroupCard from "../components/TaskGroupCard";
 import TaskItem from "../components/TaskItem";
 
+import { isLoggedIn, logoutUser } from "../services/api";
 import {
-    deleteDoneTasks,
-    deleteTask,
-    getAllTasks,
-    getProgress,
-    toggleSubTask,
-    updateTaskStatus,
+  deleteDoneTasks,
+  deleteTask,
+  getAllTasks,
+  getProgress,
+  toggleSubTask,
+  updateTaskStatus,
 } from "../services/storage";
 
 export default function Home() {
@@ -30,8 +31,8 @@ export default function Home() {
   const router = useRouter();
 
   const handleLogout = async () => {
-    await AsyncStorage.removeItem("token");
-    router.replace("/auth/splashscreen");
+    await logoutUser();
+    router.replace("/auth/SplashScreen");
   };
 
   const loadData = async () => {
@@ -42,10 +43,21 @@ export default function Home() {
     setProgress(progressValue || 0);
   };
 
+  useEffect(() => {
+    const checkAuth = async () => {
+      const loggedIn = await isLoggedIn();
+      if (!loggedIn) {
+        router.replace("/auth/SplashScreen");
+      }
+    };
+
+    checkAuth();
+  }, [router]);
+
   useFocusEffect(
     useCallback(() => {
       loadData();
-    }, [])
+    }, []),
   );
 
   const handleStatusChange = async (id: string, status: string) => {
@@ -59,6 +71,16 @@ export default function Home() {
   };
 
   const handleDeleteDone = async () => {
+    const doneTasks = tasks.filter((task) => task.status === "done");
+
+    if (doneTasks.length === 0) {
+      Alert.alert(
+        "Nothing to delete",
+        "There are no completed tasks right now.",
+      );
+      return;
+    }
+
     await deleteDoneTasks();
     await loadData();
   };
@@ -70,7 +92,7 @@ export default function Home() {
 
   const inProgressTasks = useMemo(() => {
     return tasks.filter(
-      (task) => task.status === "inProgress" || task.status === "todo"
+      (task) => task.status === "inProgress" || task.status === "todo",
     );
   }, [tasks]);
 
@@ -100,9 +122,7 @@ export default function Home() {
 
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>In Progress</Text>
-            <Text style={styles.sectionCount}>
-              {inProgressTasks.length}
-            </Text>
+            <Text style={styles.sectionCount}>{inProgressTasks.length}</Text>
           </View>
 
           <FlatList
@@ -112,9 +132,7 @@ export default function Home() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.horizontalList}
             ListEmptyComponent={
-              <Text style={styles.emptySmall}>
-                No tasks in progress
-              </Text>
+              <Text style={styles.emptySmall}>No tasks in progress</Text>
             }
             renderItem={({ item }) => (
               <View style={styles.taskCardWrapper}>
@@ -137,9 +155,7 @@ export default function Home() {
 
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Task Groups</Text>
-            <Text style={styles.sectionCount}>
-              {groupedTasks.length}
-            </Text>
+            <Text style={styles.sectionCount}>{groupedTasks.length}</Text>
           </View>
 
           {groupedTasks.map((group) => (
@@ -157,16 +173,15 @@ export default function Home() {
           ))}
         </ScrollView>
 
-        <TouchableOpacity
-          style={styles.logoutFab}
-          onPress={handleLogout}
-        >
+        <TouchableOpacity style={styles.logoutFab} onPress={handleLogout}>
           <Text style={styles.fabText}>🚪</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.deleteFab}
           onPress={handleDeleteDone}
+          hitSlop={10}
+          activeOpacity={0.8}
         >
           <Text style={styles.fabText}>🗑️</Text>
         </TouchableOpacity>
@@ -195,15 +210,16 @@ const styles = StyleSheet.create({
     backgroundColor: "#F7F7FB",
   },
   content: {
-    padding: 16,
+    paddingTop: 48,
+    paddingHorizontal: 16,
     paddingBottom: 120,
   },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    marginBottom: 12,
-    marginTop: 6,
+    marginBottom: 18,
+    marginTop: 18,
   },
   sectionTitle: {
     fontSize: 20,
@@ -249,7 +265,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#E53935",
     justifyContent: "center",
     alignItems: "center",
-    elevation: 6,
+    elevation: 10,
+    zIndex: 10,
   },
   logoutFab: {
     position: "absolute",

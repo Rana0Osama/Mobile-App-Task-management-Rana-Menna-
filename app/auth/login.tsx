@@ -1,17 +1,16 @@
-
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
-    SafeAreaView,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
-import API from "../../services/api";
+import { loginUser } from "../../services/api";
 import COLORS from "../constants/colors";
 import globalStyles from "../constants/globalStyles";
 
@@ -33,7 +32,7 @@ export default function LoginScreen() {
     try {
       setLoading(true);
 
-      const res = await API.post("/auth/login", {
+      const res = await loginUser({
         email: email.trim().toLowerCase(),
         password,
       });
@@ -47,12 +46,9 @@ export default function LoginScreen() {
         // Change this to your main app route later
         router.replace("/home");
       }, 900);
-    } catch (error) {
-      setMessage(
-        error.response?.data?.detail ||
-          error.response?.data?.message ||
-          "Invalid email or password."
-      );
+    } catch (error: unknown) {
+      const data = (error as any)?.response?.data;
+      setMessage(data?.detail || data?.message || "Invalid email or password.");
     } finally {
       setLoading(false);
     }
@@ -76,9 +72,7 @@ export default function LoginScreen() {
             <Text style={styles.pageLabel}>Log In</Text>
 
             <Text style={styles.mainTitle}>Welcome Back</Text>
-            <Text style={styles.mainSubtitle}>
-              It’s time to be productive
-            </Text>
+            <Text style={styles.mainSubtitle}>It’s time to be productive</Text>
 
             <View style={styles.formHeaderRow}>
               <View style={styles.iconCircle}>
@@ -117,7 +111,10 @@ export default function LoginScreen() {
             />
 
             <TouchableOpacity
-              style={[globalStyles.button, loading && globalStyles.buttonDisabled]}
+              style={[
+                globalStyles.button,
+                loading && globalStyles.buttonDisabled,
+              ]}
               onPress={handleLogin}
               disabled={loading}
               activeOpacity={0.85}

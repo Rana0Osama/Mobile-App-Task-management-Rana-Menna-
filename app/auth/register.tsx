@@ -9,9 +9,9 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import API from "../../services/api";
-import globalStyles from "../constants/globalStyles";
+import { registerUser } from "../../services/api";
 import COLORS from "../constants/colors";
+import globalStyles from "../constants/globalStyles";
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -56,9 +56,7 @@ export default function RegisterScreen() {
         password: trimmedPassword,
       };
 
-      const res = await API.post("/auth/register", payload);
-
-      console.log("REGISTER SUCCESS:", res.data);
+      await registerUser(payload);
       setMessage("Account created successfully.");
 
       setTimeout(() => {
@@ -73,7 +71,7 @@ export default function RegisterScreen() {
         setMessage(
           typeof data.detail === "string"
             ? data.detail
-            : JSON.stringify(data.detail)
+            : JSON.stringify(data.detail),
         );
       } else if (data?.message) {
         setMessage(data.message);
@@ -107,9 +105,7 @@ export default function RegisterScreen() {
             <Text style={styles.pageLabel}>Sign Up</Text>
 
             <Text style={styles.mainTitle}>Welcome</Text>
-            <Text style={styles.mainSubtitle}>
-              It’s time to be productive
-            </Text>
+            <Text style={styles.mainSubtitle}>It’s time to be productive</Text>
 
             <View style={styles.formHeaderRow}>
               <View style={styles.iconCircle}>
@@ -157,7 +153,10 @@ export default function RegisterScreen() {
             />
 
             <TouchableOpacity
-              style={[globalStyles.button, loading && globalStyles.buttonDisabled]}
+              style={[
+                globalStyles.button,
+                loading && globalStyles.buttonDisabled,
+              ]}
               onPress={handleRegister}
               disabled={loading}
               activeOpacity={0.85}
